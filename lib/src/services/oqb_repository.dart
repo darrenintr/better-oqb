@@ -1,4 +1,5 @@
 import '../models/oqb_api_data.dart';
+import '../models/oqb_composer.dart';
 import '../models/oqb_json.dart';
 import '../models/oqb_meta.dart';
 import '../models/oqb_review.dart';
@@ -65,6 +66,45 @@ class OqbRepository {
       OqbRequests.getUserQuestionStat(subject),
     );
     return asMap(response.result);
+  }
+
+  /// Searches question-bank rows for the paper composer.
+  Future<List<OqbComposerQuestion>> searchQuestions(
+    Map<String, List<String>> criteria, {
+    int? limit,
+    bool random = false,
+  }) async {
+    final response = await transport.send(
+      OqbRequests.searchQuestions(criteria, limit: limit, random: random),
+    );
+    return OqbComposerQuestion.parseList(response.result);
+  }
+
+  /// Loads the user's question tags as qcode/tag rows.
+  Future<List<Map<String, dynamic>>> getQuestionTags() async {
+    final response = await transport.send(OqbRequests.getQuestionTags());
+    return asMapList(response.result);
+  }
+
+  /// Creates a self-study paper. Must only follow explicit confirmation in
+  /// the composer; OQB treats the created paper as published immediately.
+  Future<OqbPaperSummary> savePaper({
+    required String subjectCode,
+    required String title,
+    required String modeReview,
+    required int timeAllowedSeconds,
+    required List<int> questionIds,
+  }) async {
+    final response = await transport.send(
+      OqbRequests.savePaper(
+        subjectCode: subjectCode,
+        title: title,
+        modeReview: modeReview,
+        timeAllowedSeconds: timeAllowedSeconds,
+        questionIds: questionIds,
+      ),
+    );
+    return OqbPaperSummary.fromJson(asMap(response.result));
   }
 
   /// Starts or resumes an attempt. Must follow an explicit user action.

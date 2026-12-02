@@ -30,6 +30,8 @@
     loadSubmittedPapers: { path: '/api/load_submitted_papers' },
     getUserQuestionStat: { path: '/api/get_user_question_stat' },
     searchQuestions: { path: '/api/search_questions' },
+    getQuestionTags: { path: '/api/get_question_tags' },
+    savePaper: { path: '/api/save_paper' },
     loadPaper: { path: '/api/load_paper' },
     startTrial: { path: '/api/start_trial', capturesSesskey: true },
     saveTrial: { path: '/api/save_trial', needsSesskey: true, submit: '0' },

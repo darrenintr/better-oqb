@@ -325,3 +325,49 @@ inspector. Add any new endpoint here with its captured body and a sanitized
 response shape before wiring it into `oqb_api_client.js` (allow-list) and
 `oqb_api_requests.dart` (typed builder). Do not add an endpoint that has not
 been observed, and never widen the secret-redaction rules.
+
+---
+
+## Native paper composer rules reverse-engineered from the OQB bundle
+
+Student `/student/create` builds `search_questions` criteria as:
+
+```text
+criteria[publisher_code][]  selected package publishers; omitted when all selected
+criteria[subject_code][]    exactly one subject
+criteria[difficulty_code][] omitted when all three levels selected
+criteria[year][]            omitted when the complete subject year range is selected
+criteria[year_no][]         optional paper/question-number filters
+criteria[nss][]             1 for NSS and/or 0 for non-NSS; omitted when both selected
+criteria[attempted not]=1   the UI's “Exclude Published/Attempted Questions” choice
+criteria[lang][]            question language codes (zh / en)
+criteria[topic_code][]      selected parent topics
+criteria[subtopic_code][]   selected subtopics whose parent topic is not selected
+opts[rand]=1                random selection
+opts[limit]=N               requested question count
+```
+
+Incorrect-question redo uses `criteria[subject_code][]={subject}` plus
+`criteria[is_correct not]=1`; tagged-question redo first reads all tags with
+`POST /api/get_question_tags` (`app`, `token` only) and then queries
+`criteria[qcode][]={qcode}`.
+
+Student creation then posts a deliberately small `save_paper` body:
+
+```text
+id=0                         create, not edit
+subject_code={code}
+published=1                  immediately available to the student
+mode_review=test|exercise|study
+title={title}
+time_allowed={seconds}       capped client-side at 59940 (999 minutes)
+paper_question[i][question_id]={id}
+```
+
+OQB calculates the initial `time_allowed` as the sum of result
+`suggested_time` values, rounded up for display. The user can still edit it.
+`test` hides answers until submit, `exercise` marks each question after answer,
+and `study` shows the correct answer immediately.
+
+Student paper deletion is `POST /api/delete_paper` with `id={paperId}` and
+`opts[recall]=1&opts[delete_trials]=1`, then the paper list is reloaded.

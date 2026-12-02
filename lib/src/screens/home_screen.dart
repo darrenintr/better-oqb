@@ -9,6 +9,7 @@ import '../models/oqb_api_data.dart';
 import '../models/oqb_network_event.dart';
 import '../models/oqb_page_state.dart';
 import '../models/oqb_review.dart';
+import '../services/capture_log.dart';
 import '../services/oqb_api_client.dart';
 import '../services/oqb_bridge.dart';
 import '../services/oqb_repository.dart';
@@ -19,6 +20,7 @@ import '../widgets/oqb_browser.dart';
 import '../widgets/oqb_html.dart';
 import '../widgets/oqb_network_inspector.dart';
 import 'catalog_view.dart';
+import 'paper_composer_view.dart';
 import 'legacy_question_view.dart';
 import 'status_views.dart';
 import 'study_view.dart';
@@ -129,6 +131,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _onPageState(OqbPageState state) {
     if (!mounted) return;
+    CaptureLog.instance.record('page', {
+      'url': state.url,
+      'title': state.title,
+      'headings': state.headings,
+      'actions': state.actions,
+      'isLoggedIn': state.isLoggedIn,
+      'isQuestionRoute': state.isQuestionRoute,
+    });
     setState(() {
       _page = state;
       final needsLogin = state.isLoggedIn == false &&
@@ -145,6 +155,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _recordNetworkEvent(OqbNetworkEvent event) {
     if (!mounted) return;
+    CaptureLog.instance.record('network', {'event': event.toJson()});
     setState(() {
       _networkEvents.add(event);
       if (_networkEvents.length > 500) {
@@ -327,9 +338,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _toggleOriginal() =>
       _showOriginal ? _hideOriginalPage() : _showOriginalPage();
 
-  void _createPaper() {
-    _browserController.openPath('/student/viewtest');
-    _showOriginalPage();
+  Future<void> _createPaper() async {
+    final paper = await Navigator.of(context).push<OqbPaperSummary>(
+      MaterialPageRoute(
+        builder: (_) => PaperComposerScreen(
+          catalog: _catalog,
+          repository: _repository,
+        ),
+      ),
+    );
+    if (paper == null || paper.id <= 0 || !mounted) return;
+    unawaited(_catalog.refreshPapers(paper.subjectCode));
+    await _openPaper(paper.id, showStudy: true);
   }
 
   void _snack(String message) {

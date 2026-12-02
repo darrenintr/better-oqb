@@ -128,4 +128,27 @@ void main() {
     expect(text, contains('1 answer(s)'));
     expect(text, isNot(contains('9000')));
   });
+  test('savePaper serializes the captured create-paper layout', () {
+    final request = OqbRequests.savePaper(
+      subjectCode: 'math',
+      title: 'HKDSE Section A(1) Exercise 1',
+      modeReview: 'test',
+      timeAllowedSeconds: 540,
+      questionIds: [14279, 11691, 14075],
+    );
+
+    expect(request.command, 'savePaper');
+    expect(request.fields, {
+      'id': '0',
+      'subject_code': 'math',
+      'published': '1',
+      'mode_review': 'test',
+      'title': 'HKDSE Section A(1) Exercise 1',
+      'time_allowed': '540',
+      'paper_question[0][question_id]': '14279',
+      'paper_question[1][question_id]': '11691',
+      'paper_question[2][question_id]': '14075',
+    });
+  });
+
 }

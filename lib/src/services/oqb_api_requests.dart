@@ -112,6 +112,33 @@ abstract final class OqbRequests {
     return OqbApiRequest('searchQuestions', fields);
   }
 
+  static OqbApiRequest getQuestionTags() =>
+      const OqbApiRequest('getQuestionTags', {});
+
+  /// Creates a self-study paper from selected question ids. Body follows the
+  /// observed /student/create flow; `id=0` means create rather than modify.
+  static OqbApiRequest savePaper({
+    required String subjectCode,
+    required String title,
+    required String modeReview,
+    required int timeAllowedSeconds,
+    required List<int> questionIds,
+  }) =>
+      OqbApiRequest(
+        'savePaper',
+        {
+          'id': '0',
+          'subject_code': subjectCode,
+          'published': '1',
+          'mode_review': modeReview,
+          'title': title,
+          'time_allowed': '$timeAllowedSeconds',
+          for (var i = 0; i < questionIds.length; i++)
+            'paper_question[$i][question_id]': '${questionIds[i]}',
+        },
+        timeout: const Duration(seconds: 60),
+      );
+
   static OqbApiRequest loadPaper(int paperId, {bool detailed = false}) =>
       OqbApiRequest(
         'loadPaper',
