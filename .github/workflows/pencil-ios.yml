@@ -41,6 +41,8 @@ jobs:
           cache: true
       - name: Generate iOS runner
         run: flutter create --platforms=ios .
+      - name: Configure Apple runner projects
+        run: python3 scripts/configure_apple_platforms.py
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'

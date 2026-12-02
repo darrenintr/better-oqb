@@ -1,0 +1,27 @@
+name: webview_cef
+description: Flutter Desktop Webview backed by CEF (Chromium Embedded Framework).
+version: 0.6.2+oqb1
+homepage: https://github.com/hlwhl/webview_cef
+repository: https://github.com/hlwhl/webview_cef
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+# Better OQB uses flutter_inappwebview on Apple platforms and Windows. Keep CEF
+# registered only where it is used (Linux); upstream also registers it on macOS,
+# where plugin registration initializes Chromium before Dart decides not to use it.
+flutter:
+  plugin:
+    platforms:
+      linux:
+        pluginClass: WebviewCefPlugin

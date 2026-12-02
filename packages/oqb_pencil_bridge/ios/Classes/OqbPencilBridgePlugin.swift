@@ -5,22 +5,19 @@ public class OqbPencilBridgePlugin: NSObject, FlutterPlugin, UIPencilInteraction
   private var channel: FlutterMethodChannel!
   private weak var hostView: UIView?
   private var pencil: UIPencilInteraction?
-  private weak var controller: UIViewController?
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let instance = OqbPencilBridgePlugin()
     instance.channel = FlutterMethodChannel(name: "better_oqb/pencil", binaryMessenger: registrar.messenger())
-    instance.controller = registrar.viewController
     registrar.addMethodCallDelegate(instance, channel: instance.channel)
   }
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
     case "enable":
-      let activeRoot = UIApplication.shared.connectedScenes
+      let windows = UIApplication.shared.connectedScenes
         .compactMap { $0 as? UIWindowScene }
-        .filter { $0.activationState == .foregroundActive }
-        .flatMap { $0.windows }.first { $0.isKeyWindow }?.rootViewController
-      let host = controller ?? activeRoot
+        .flatMap { $0.windows }
+      let host = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController
       if pencil == nil, let view = host?.view {
         let interaction = UIPencilInteraction()
         interaction.delegate = self

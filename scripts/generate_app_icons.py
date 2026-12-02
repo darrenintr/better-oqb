@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Apply the BetterOQB SVG app icons to generated Flutter Android/iOS runners.
+"""Apply the BetterOQB SVG app icons to generated Flutter Android/iOS/macOS runners.
 
-Run AFTER flutter create --platforms=android,ios .; platform folders are not
+Run AFTER flutter create --platforms=android,ios,macos .; platform folders are not
 tracked in this repository. Requires Pillow and CairoSVG (and native libcairo).
 """
 
@@ -164,14 +164,28 @@ def generate_ios() -> None:
     print("Applied iOS light, dark and tinted app icons")
 
 
+def generate_macos() -> None:
+    icon_set = ROOT / "macos/Runner/Assets.xcassets/AppIcon.appiconset"
+    if not icon_set.is_dir():
+        raise SystemExit("Missing macOS runner; run flutter create --platforms=macos . first")
+    # macOS does not apply the iOS icon mask automatically. Use the SVG's own
+    # rounded-square artwork so transparency and corners survive every size.
+    source = (ROOT / "assets/icon/betteroqb-icon.svg").read_bytes()
+    for size in (16, 32, 64, 128, 256, 512, 1024):
+        save_png(raster(source, size), icon_set / f"app_icon_{size}.png")
+    print("Applied macOS app icons")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--platform", choices=("android", "ios", "all"), default="all")
+    parser.add_argument("--platform", choices=("android", "ios", "macos", "all"), default="all")
     args = parser.parse_args()
     if args.platform in ("android", "all"):
         generate_android()
     if args.platform in ("ios", "all"):
         generate_ios()
+    if args.platform in ("macos", "all"):
+        generate_macos()
 
 
 if __name__ == "__main__":

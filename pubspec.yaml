@@ -17,7 +17,8 @@ dependencies:
   path_provider: ^2.1.5
   share_plus: 12.0.2
   html: ^0.15.6
-  webview_cef: ^0.6.2
+  webview_cef:
+    path: packages/webview_cef
 
 dev_dependencies:
   integration_test:

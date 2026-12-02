@@ -9,3 +9,12 @@ coverage/
 .vscode/
 *.iml
 .DS_Store
+
+# flutter create output (this repo stores runner configuration in scripts/)
+.metadata
+.icon-venv/
+/android/
+/ios/
+/linux/
+/macos/
+/windows/
