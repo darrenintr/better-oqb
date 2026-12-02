@@ -107,6 +107,40 @@ class OqbRepository {
     return OqbPaperSummary.fromJson(asMap(response.result));
   }
 
+  /// Loads the ordered question-bank ids in a paper. Preset papers use this
+  /// before save_paper creates the student's own copy.
+  Future<List<int>> loadPaperQuestionIds(int paperId) async {
+    final response = await transport.send(OqbRequests.loadPaper(paperId));
+    final result = asMap(response.result);
+    final paper = result['paper'] is Map ? asMap(result['paper']) : result;
+    final rows = asMapList(paper['paper_question'] ?? result['paper_question']);
+    return [
+      for (final row in rows)
+        if (asInt(row['question_id'] ?? row['id']) > 0)
+          asInt(row['question_id'] ?? row['id']),
+    ];
+  }
+
+  /// Creates the student's copy of a preset paper, matching OQB's
+  /// searchPresetPaperQuestions → createPaper flow.
+  Future<OqbPaperSummary> copyPresetPaper(OqbPaperSummary preset) async {
+    final questionIds = await loadPaperQuestionIds(preset.id);
+    if (questionIds.isEmpty) {
+      throw StateError('Preset paper has no usable questions.');
+    }
+    return savePaper(
+      subjectCode: preset.subjectCode,
+      title: preset.title,
+      modeReview: preset.modeReview.isEmpty ? 'test' : preset.modeReview,
+      timeAllowedSeconds: preset.timeAllowed,
+      questionIds: questionIds,
+    );
+  }
+
+  /// Recalls and deletes a self-study paper and its trials.
+  Future<void> deletePaper(int paperId) =>
+      transport.send(OqbRequests.deletePaper(paperId));
+
   /// Starts or resumes an attempt. Must follow an explicit user action.
   Future<OqbTrialSession> startTrial(int paperId) async {
     final response = await PerformanceMetrics.instance.measure(

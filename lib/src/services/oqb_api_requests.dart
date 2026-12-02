@@ -139,6 +139,15 @@ abstract final class OqbRequests {
         timeout: const Duration(seconds: 60),
       );
 
+  static OqbApiRequest deletePaper(int paperId) => OqbApiRequest(
+        'deletePaper',
+        {
+          'id': '$paperId',
+          'opts[recall]': '1',
+          'opts[delete_trials]': '1',
+        },
+      );
+
   static OqbApiRequest loadPaper(int paperId, {bool detailed = false}) =>
       OqbApiRequest(
         'loadPaper',

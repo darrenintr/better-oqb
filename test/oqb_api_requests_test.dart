@@ -151,4 +151,12 @@ void main() {
     });
   });
 
+  test('deletePaper serializes recall and delete_trials options', () {
+    expect(OqbRequests.deletePaper(123).fields, {
+      'id': '123',
+      'opts[recall]': '1',
+      'opts[delete_trials]': '1',
+    });
+  });
+
 }

@@ -38,6 +38,8 @@ class CatalogView extends StatefulWidget {
     required this.onReviewPaper,
     required this.onOpenOriginal,
     required this.onCreatePaper,
+    this.onStartPresetPaper,
+    this.onDeletePaper,
     this.progress = const {},
   });
 
@@ -48,9 +50,10 @@ class CatalogView extends StatefulWidget {
   final ValueChanged<OqbPaperSummary> onStartPaper;
   final ValueChanged<OqbPaperSummary> onReviewPaper;
   final VoidCallback onOpenOriginal;
+  final ValueChanged<OqbPaperSummary>? onStartPresetPaper;
 
-  /// Paper composition (save_paper) stays in the original OQB UI for now.
   final VoidCallback onCreatePaper;
+  final ValueChanged<OqbPaperSummary>? onDeletePaper;
 
   @override
   State<CatalogView> createState() => _CatalogViewState();
@@ -89,6 +92,7 @@ class _CatalogViewState extends State<CatalogView> {
                       progress: widget.progress,
                       onStartPaper: widget.onStartPaper,
                       onCreatePaper: widget.onCreatePaper,
+                      onDeletePaper: widget.onDeletePaper,
                       wide: false,
                     ),
               compact: !wide,
@@ -100,6 +104,7 @@ class _CatalogViewState extends State<CatalogView> {
                 progress: widget.progress,
                 onStartPaper: widget.onStartPaper,
                 onCreatePaper: widget.onCreatePaper,
+                onDeletePaper: widget.onDeletePaper,
                 wide: true,
               );
               return Row(
@@ -139,6 +144,7 @@ class _CatalogViewState extends State<CatalogView> {
                               onStartPaper: widget.onStartPaper,
                               onReviewPaper: widget.onReviewPaper,
                               onOpenOriginal: widget.onOpenOriginal,
+                              onStartPresetPaper: widget.onStartPresetPaper,
                             ),
                     ),
                   ),
@@ -167,6 +173,7 @@ class _CatalogViewState extends State<CatalogView> {
                         onStartPaper: widget.onStartPaper,
                         onReviewPaper: widget.onReviewPaper,
                         onOpenOriginal: widget.onOpenOriginal,
+                        onStartPresetPaper: widget.onStartPresetPaper,
                       ),
               ),
             );
@@ -293,6 +300,7 @@ class _ContinueSection extends StatelessWidget {
     required this.progress,
     required this.onStartPaper,
     required this.onCreatePaper,
+    required this.onDeletePaper,
     required this.wide,
   });
 
@@ -300,6 +308,7 @@ class _ContinueSection extends StatelessWidget {
   final Map<int, PaperProgress> progress;
   final ValueChanged<OqbPaperSummary> onStartPaper;
   final VoidCallback onCreatePaper;
+  final ValueChanged<OqbPaperSummary>? onDeletePaper;
   final bool wide;
 
   static const double _minCardWidth = 280;
@@ -350,6 +359,9 @@ class _ContinueSection extends StatelessWidget {
                           if (paper.isTeacher) 'From teacher',
                         ].join(' · '),
                         onTap: () => onStartPaper(paper),
+                        onDelete: paper.isTeacher || onDeletePaper == null
+                            ? null
+                            : () => onDeletePaper!(paper),
                       ),
                     ),
                 ],
@@ -401,12 +413,14 @@ class _ContinueCard extends StatelessWidget {
     required this.progress,
     required this.subtitle,
     required this.onTap,
+    this.onDelete,
   });
 
   final OqbPaperSummary paper;
   final PaperProgress? progress;
   final String subtitle;
   final VoidCallback onTap;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -469,6 +483,15 @@ class _ContinueCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Icon(Icons.arrow_forward, size: 16, color: k.clayText),
+                    if (onDelete != null) ...[
+                      const Spacer(),
+                      IconButton(
+                        tooltip: 'Delete paper',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: onDelete,
+                        icon: Icon(Icons.delete_outline, size: 20, color: k.inkMuted),
+                      ),
+                    ],
                   ],
                 ),
               ],
@@ -719,6 +742,7 @@ class _SubjectDetail extends StatelessWidget {
     required this.onStartPaper,
     required this.onReviewPaper,
     required this.onOpenOriginal,
+    this.onStartPresetPaper,
     this.onBack,
     this.leading,
   });
@@ -731,6 +755,7 @@ class _SubjectDetail extends StatelessWidget {
   final ValueChanged<OqbPaperSummary> onStartPaper;
   final ValueChanged<OqbPaperSummary> onReviewPaper;
   final VoidCallback onOpenOriginal;
+  final ValueChanged<OqbPaperSummary>? onStartPresetPaper;
   final VoidCallback? onBack;
 
   @override
@@ -834,25 +859,12 @@ class _SubjectDetail extends StatelessWidget {
                     ],
                   ),
                 const SizedBox(height: 40),
-                _SectionTitle(
-                  title: 'Preset papers',
-                  trailing: TextButton(
-                    onPressed: onOpenOriginal,
-                    child: const Text('Open in OQB'),
-                  ),
-                ),
+                const _SectionTitle(title: 'Preset papers'),
                 if (preset == null)
                   _EmptyNote(loading ? 'Loading…' : 'Not loaded yet.')
                 else if (preset.isEmpty)
                   const _EmptyNote('No preset papers for this subject.')
                 else ...[
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      'Preset papers are started from the original OQB page, which creates your copy.',
-                      style: text.caption,
-                    ),
-                  ),
                   _RowGroup(
                     children: [
                       for (final paper in preset)
@@ -863,8 +875,10 @@ class _SubjectDetail extends StatelessWidget {
                               '${paper.numQuestions} questions',
                             if (paper.isTeacher) 'Teacher',
                           ].join(' · '),
-                          actionLabel: 'Open in OQB',
-                          onAction: onOpenOriginal,
+                          actionLabel: 'Start',
+                          onAction: onStartPresetPaper == null
+                              ? null
+                              : () => onStartPresetPaper!(paper),
                         ),
                     ],
                   ),

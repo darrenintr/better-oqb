@@ -338,6 +338,48 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _toggleOriginal() =>
       _showOriginal ? _hideOriginalPage() : _showOriginalPage();
 
+  Future<void> _startPresetPaper(OqbPaperSummary preset) async {
+    try {
+      final paper = await _repository.copyPresetPaper(preset);
+      if (!mounted || paper.id <= 0) return;
+      unawaited(_catalog.refreshPapers(paper.subjectCode));
+      await _openPaper(paper.id, showStudy: true);
+    } catch (error) {
+      if (mounted) _snack('Could not start preset paper: $error');
+    }
+  }
+
+  Future<void> _deletePaper(OqbPaperSummary paper) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete paper?'),
+        content: Text(
+          '“${paper.title.isEmpty ? 'Paper ${paper.id}' : paper.title}” and its saved attempts will be removed from OQB.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await _repository.deletePaper(paper.id);
+      if (!mounted) return;
+      _snack('Paper deleted');
+      unawaited(_catalog.refreshPapers(paper.subjectCode));
+    } catch (error) {
+      if (mounted) _snack('Could not delete paper: $error');
+    }
+  }
+
   Future<void> _createPaper() async {
     final paper = await Navigator.of(context).push<OqbPaperSummary>(
       MaterialPageRoute(
@@ -515,6 +557,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         onReviewPaper: (paper) => _openReview(paper.id, summary: paper),
         onOpenOriginal: _showOriginalPage,
         onCreatePaper: _createPaper,
+        onDeletePaper: _deletePaper,
+        onStartPresetPaper: _startPresetPaper,
         progress: Map<int, PaperProgress>.unmodifiable(_progress),
       );
     }
