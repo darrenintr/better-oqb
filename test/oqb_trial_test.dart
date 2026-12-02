@@ -87,6 +87,38 @@ void main() {
       expect(question.choices.first.html, '<p>first</p>');
       expect(question.choices.last.imageUrl, contains('x.png'));
     });
+
+    test('normalizes duplicated signed asset query parameters', () {
+      const url = 'https://oqbprodstor.file.core.windows.net/a/q.png?'
+          'sv=2016-05-31&sr=f&rsct= &se=soon&sp=r&sig=secret'
+          '&sr=f&rsct= &se=soon&sp=r&sig=secret';
+
+      expect(
+        normalizeOqbAssetUrl(url),
+        'https://oqbprodstor.file.core.windows.net/a/q.png?'
+        'sv=2016-05-31&sr=f&rsct=%20&se=soon&sp=r&sig=secret',
+      );
+    });
+
+    test('derives a missing question image URL from choice asset URLs', () {
+      final question = OqbQuestionContent.fromJson({
+        'id': 14279,
+        'content_type': 'image/png',
+        'content': 'math_chi_2009_q_01_0.png',
+        'choices': [
+          {
+            'content': 'math_chi_2009_q_01_1.png',
+            'url': 'https://oqbprodstor.file.core.windows.net/appdata/questions/14/14279/math_chi_2009_q_01_1.png?sv=2016-05-31&sig=secret&sig=secret',
+          },
+        ],
+      });
+
+      expect(
+        question.url,
+        'https://oqbprodstor.file.core.windows.net/appdata/questions/14/14279/math_chi_2009_q_01_0.png?sv=2016-05-31&sig=secret',
+      );
+      expect(question.urlLooksLikeImage, isTrue);
+    });
   });
 
   group('placeholder file names', () {

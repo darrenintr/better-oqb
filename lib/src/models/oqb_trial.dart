@@ -84,6 +84,52 @@ bool isBareFileName(String html) {
 String choiceLabel(int index) =>
     index >= 0 && index < 26 ? String.fromCharCode(65 + index) : '${index + 1}';
 
+/// Normalizes the signed asset URLs emitted by OQB.
+///
+/// Observed URLs may contain unencoded spaces and duplicate SAS query keys
+/// (`sv`, `sr`, `se`, `sp`, `sig`, ...). Azure signed URLs are sensitive to
+/// the exact query, so keep only the first occurrence of each key and encode
+/// spaces before parsing.
+String normalizeOqbAssetUrl(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return '';
+  final queryStart = trimmed.indexOf('?');
+  if (queryStart < 0) return trimmed;
+
+  final fragmentStart = trimmed.indexOf('#', queryStart);
+  final base = trimmed.substring(0, queryStart);
+  final queryEnd = fragmentStart < 0 ? trimmed.length : fragmentStart;
+  final fragment = fragmentStart < 0 ? '' : trimmed.substring(fragmentStart);
+  final query = trimmed.substring(queryStart + 1, queryEnd);
+  final seen = <String>{};
+  final kept = <String>[];
+  for (final part in query.split('&')) {
+    final separator = part.indexOf('=');
+    final key = separator < 0 ? part : part.substring(0, separator);
+    if (!seen.add(key)) continue;
+    kept.add(part.replaceAll(' ', '%20'));
+  }
+  return '$base?${kept.join('&')}$fragment';
+}
+
+String _deriveQuestionAssetUrl(String content, List<OqbChoice> choices) {
+  if (!isBareFileName(content)) return '';
+  final fileName = content
+      .replaceAll(RegExp(r'<[^>]*>'), '')
+      .replaceAll('&nbsp;', ' ')
+      .trim();
+  for (final choice in choices) {
+    final imageUrl = normalizeOqbAssetUrl(choice.imageUrl);
+    if (imageUrl.isEmpty) continue;
+    final uri = Uri.tryParse(imageUrl);
+    if (uri == null || uri.pathSegments.isEmpty) continue;
+    final segments = List<String>.of(uri.pathSegments);
+    segments[segments.length - 1] = fileName;
+    return uri.replace(pathSegments: segments).toString();
+  }
+  return '';
+}
+
 class OqbChoice {
   const OqbChoice({
     required this.index,
@@ -122,7 +168,9 @@ class OqbChoice {
     return OqbChoice(
       index: index,
       html: pick(const ['content', 'html', 'text', 'label', 'title', 'value']),
-      imageUrl: pick(const ['url', 'image', 'img', 'src']),
+      imageUrl: normalizeOqbAssetUrl(
+        pick(const ['url', 'image', 'img', 'src']),
+      ),
     );
   }
 }
@@ -193,6 +241,12 @@ class OqbQuestionContent {
 
   factory OqbQuestionContent.fromJson(Map<String, dynamic> json) {
     final choices = asList(json['choices']);
+    final parsedChoices = [
+      for (var i = 0; i < choices.length; i++)
+        OqbChoice.fromJson(i, choices[i]),
+    ];
+    final content = asString(json['content']);
+    final explicitUrl = normalizeOqbAssetUrl(asString(json['url']));
     final suggested = json['suggested_answer'];
     return OqbQuestionContent(
       id: asInt(json['id']),
@@ -205,12 +259,11 @@ class OqbQuestionContent {
       questionNo: asString(json['question_no']),
       itype: asString(json['itype']),
       contentType: asString(json['content_type']),
-      content: asString(json['content']),
-      url: asString(json['url']),
-      choices: [
-        for (var i = 0; i < choices.length; i++)
-          OqbChoice.fromJson(i, choices[i]),
-      ],
+      content: content,
+      url: explicitUrl.isNotEmpty
+          ? explicitUrl
+          : _deriveQuestionAssetUrl(content, parsedChoices),
+      choices: parsedChoices,
       topicCodes: asStringList(json['topic_code']),
       subtopicCodes: asStringList(json['subtopic_code']),
       dimensionCodes: asStringList(json['dimension_code']),

@@ -172,7 +172,7 @@ class OqbAssetScope extends InheritedWidget {
 }
 
 String resolveOqbUrl(String raw) {
-  final trimmed = raw.trim();
+  final trimmed = normalizeOqbAssetUrl(raw);
   if (trimmed.isEmpty || trimmed.startsWith('data:')) return trimmed;
   try {
     return oqbBaseUri.resolve(trimmed).toString();

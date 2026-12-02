@@ -323,6 +323,9 @@ class _OqbBrowserState extends State<OqbBrowser> {
               handlerName: 'betterOqbPageState',
               callback: (arguments) {
                 if (arguments.isNotEmpty) {
+                  if (mounted && _mobileLoadError != null) {
+                    setState(() => _mobileLoadError = null);
+                  }
                   widget.bridge.handleMessage(arguments.first);
                 }
                 return {'ok': true};
@@ -355,6 +358,26 @@ class _OqbBrowserState extends State<OqbBrowser> {
                 return {'ok': true};
               },
             );
+          },
+          shouldOverrideUrlLoading: (controller, navigationAction) async {
+            final url = navigationAction.request.url;
+            if (!navigationAction.isForMainFrame ||
+                url == null ||
+                url.scheme != 'http') {
+              return NavigationActionPolicy.ALLOW;
+            }
+            final host = url.host.toLowerCase();
+            final isOqbDomain = host == 'oqb.edcity.hk' ||
+                host.endsWith('.edcity.hk') ||
+                host.endsWith('.hkedcity.net');
+            if (!isOqbDomain) return NavigationActionPolicy.ALLOW;
+
+            await controller.loadUrl(
+              urlRequest: URLRequest(
+                url: WebUri(url.replace(scheme: 'https').toString()),
+              ),
+            );
+            return NavigationActionPolicy.CANCEL;
           },
           onLoadStart: (_, __) {
             if (mounted) {

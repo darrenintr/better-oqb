@@ -44,6 +44,15 @@
     }
     if (typeof value === 'string') {
       const scrubbed = scrubSecrets(value);
+      const trimmed = scrubbed.trim();
+      if (depth < 8 && /^[\[{]/.test(trimmed)) {
+        try {
+          const nested = JSON.parse(trimmed);
+          if (nested && typeof nested === 'object') {
+            return JSON.stringify(redactObject(nested, depth + 1));
+          }
+        } catch (_) {}
+      }
       return scrubbed.length > MAX_PREVIEW
         ? scrubbed.slice(0, MAX_PREVIEW) + '…'
         : scrubbed;
@@ -53,13 +62,14 @@
 
   function sanitizeText(text, contentType = '') {
     if (!text) return '';
-    const trimmed = String(text).slice(0, MAX_PREVIEW);
-    if (/json/i.test(contentType) || /^[\[{]/.test(trimmed.trim())) {
+    const source = String(text);
+    const prefix = source.slice(0, 512).trim();
+    if (/json/i.test(contentType) || /^[\[{]/.test(prefix)) {
       try {
-        return JSON.stringify(redactObject(JSON.parse(trimmed)));
+        return JSON.stringify(redactObject(JSON.parse(source))).slice(0, MAX_PREVIEW);
       } catch (_) {}
     }
-    return scrubSecrets(trimmed).slice(0, MAX_PREVIEW);
+    return scrubSecrets(source.slice(0, MAX_PREVIEW));
   }
 
   function bodyPreview(body) {

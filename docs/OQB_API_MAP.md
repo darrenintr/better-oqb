@@ -195,7 +195,7 @@ result
    ├─ seq, question_id, status, time_spent, user_input
    └─ question
       ├─ id, qcode, subject_code, publisher_code, difficulty_code, year, question_no
-      ├─ itype ("choice" | …), content_type, content (HTML), url (signed asset)
+      ├─ itype ("choice" | …), content_type, content (HTML), url (signed asset, optional)
       ├─ choices[]        { content|html|text|label, url|image|img|src }
       ├─ topic_code[], subtopic_code[], dimension_code[]
       └─ (review only) suggested_answer "[2]", model_answer, feedback
@@ -204,6 +204,13 @@ result
 
 `user_input` for MC items is a stringified JSON array of zero-based choice
 indexes, e.g. `"[0]"` = first choice.
+
+Observed image-only questions often send `content` as only a bare file name
+(`math_chi_2009_q_01_0.png`) and omit the question-level `url`; choices in the
+same payload carry signed URLs in the same asset directory. Better OQB derives
+the missing question asset URL from a choice asset URL. Observed signed URLs
+can also contain duplicated SAS query keys or unencoded spaces, so clients must
+normalize them before fetching.
 
 ### `POST /api/save_trial`  (called — save & submit)
 
@@ -275,6 +282,25 @@ its own paper-composer.
 Teacher roster lookup made by OQB's own page. Irrelevant to a student flow and
 intentionally filtered out of the network probe and inspector
 (`oqb_network_probe.js`, `oqb_network_event.dart`).
+
+### `POST /api/load_pref`  (observed)
+
+Body: `app`, `token`. Loads the student's OQB UI preferences. Captured response
+was an empty list for the test account.
+
+### `POST /api/save_pref`  (observed)
+
+Saves one or more preferences. Captured bodies:
+
+```text
+pref[show_subject_performance]=true
+pref[show_subject_performance]=false
+```
+
+### `POST /api/get_question_tags`  (observed)
+
+Body: `app`, `token`. Question-tag metadata. Captured response was an empty
+list for the test account.
 
 ---
 
