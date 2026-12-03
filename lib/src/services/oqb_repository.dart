@@ -92,7 +92,7 @@ class OqbRepository {
   /// rows; this matches OQB's first composer pass.
   Future<int> countQuestions(Map<String, List<String>> criteria) async {
     final response = await transport.send(
-      OqbRequests.searchQuestions(criteria, countOnly: true),
+      OqbRequests.searchQuestions(criteria, random: true, countOnly: true),
     );
     return asInt(response.result);
   }

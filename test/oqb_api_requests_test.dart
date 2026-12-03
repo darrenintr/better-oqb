@@ -57,6 +57,7 @@ void main() {
       'criteria[topic_code][0]': 'econ_5',
       'opts[rand]': '1',
       'opts[limit]': '40',
+      'opts[count]': '',
     });
 
     final count = OqbRequests.searchQuestions({'subject_code': ['econ']}, countOnly: true);

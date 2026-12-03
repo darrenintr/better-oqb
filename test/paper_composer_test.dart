@@ -83,7 +83,9 @@ void main() {
     await tester.pumpAndSettle();
 
     final search = transport.commands('searchQuestions')
-        .where((request) => request.fields['opts[rand]'] == '1')
+        .where((request) =>
+          request.fields['opts[rand]'] == '1' &&
+          request.fields['opts[count]'] != '1')
         .single;
     expect(search.fields['criteria[subject_code][0]'], 'econ');
     expect(search.fields['criteria[topic_code][0]'], 'econ_1');

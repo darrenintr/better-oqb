@@ -103,12 +103,13 @@ abstract final class OqbRequests {
         fields['criteria[$name][$i]'] = values[i];
       }
     });
+    if (random) fields['opts[rand]'] = '1';
     if (countOnly) {
       fields['opts[limit]'] = '';
       fields['opts[count]'] = '1';
     } else {
-      if (random) fields['opts[rand]'] = '1';
       if (limit != null) fields['opts[limit]'] = '$limit';
+      if (random) fields['opts[count]'] = '';
       if (withContent) fields['opts[with_content]'] = '1';
     }
     return OqbApiRequest('searchQuestions', fields);

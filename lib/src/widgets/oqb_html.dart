@@ -290,12 +290,7 @@ class _OqbImageState extends State<OqbImage> {
   @override
   void didUpdateWidget(OqbImage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.url != widget.url) {
-      final loader = OqbAssetScope.of(context);
-      _fallback = loader == null || widget.url.startsWith('data:')
-          ? null
-          : loader.load(widget.url);
-    }
+    if (oldWidget.url != widget.url) _fallback = null;
   }
 
   void _startFallback() {
@@ -307,14 +302,10 @@ class _OqbImageState extends State<OqbImage> {
     });
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final loader = OqbAssetScope.of(context);
-    if (loader != null && !widget.url.startsWith('data:')) {
-      _fallback ??= loader.load(widget.url);
-    }
-  }
+  // NetworkImage is tried first. This is essential for Azure signed question
+  // assets: fetching them through the WebView is blocked by CORS, while a
+  // normal <img>/native image request is allowed. The WebView byte fallback is
+  // only for same-origin/cookie-protected assets after the direct load fails.
 
   Widget _frame(Widget image, ImageProvider provider) {
     Widget child = image;
