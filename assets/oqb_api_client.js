@@ -37,6 +37,7 @@
     getMyProgress: { path: '/api/get_my_progress' },
     mediaBootstrap: { path: '/media/', method: 'GET', auth: false, rawHtml: true },
     mediaGraphql: { path: '/media-api.php', auth: false, json: true },
+    logout: { path: '/api/logout' },
     savePaper: { path: '/api/save_paper' },
     deletePaper: { path: '/api/delete_paper' },
     loadPaper: { path: '/api/load_paper' },
@@ -286,6 +287,7 @@
       }
     }
 
+    if (command === 'logout' && response.ok) session.token = '';
     if (spec.capturesSesskey) rememberSesskey(payload);
 
     post({

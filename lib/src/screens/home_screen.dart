@@ -411,6 +411,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _signOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text('This ends the OQB session in Better OQB.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await _repository.logout();
+    } catch (_) {
+      // Even when the API token was already stale, return the browser to the
+      // public login flow below.
+    }
+    if (!mounted) return;
+    await _browserController.openPath('/student/viewtest');
+    setState(() {
+      _showOriginal = true;
+      _autoShownForLogin = false;
+    });
+  }
+
   Future<void> _openStudentTools([int initialIndex = 0]) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -678,6 +705,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       ),
       actions: [
+        IconButton(
+          tooltip: 'Sign out',
+          onPressed: () => unawaited(_signOut()),
+          icon: const Icon(Icons.logout),
+        ),
         IconButton(
           tooltip: 'Reports, packages and tags',
           onPressed: () => unawaited(_openStudentTools()),

@@ -149,6 +149,8 @@ abstract final class OqbRequests {
           'criteria[trial_id][$i]': '${trialIds[i]}',
       });
 
+  static const logout = OqbApiRequest('logout', {});
+
   static const mediaBootstrap = OqbApiRequest(
     'mediaBootstrap',
     <String, String>{},

@@ -183,6 +183,9 @@ class OqbRepository {
     return asMapList(response.result);
   }
 
+  /// Ends the OQB API session. Must only follow explicit sign-out.
+  Future<void> logout() => transport.send(OqbRequests.logout);
+
   /// Fetches the authenticated /media/ page and extracts the server JWT.
   Future<String> mediaServerJwt() async {
     final response = await transport.send(OqbRequests.mediaBootstrap);
