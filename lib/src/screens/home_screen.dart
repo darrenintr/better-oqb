@@ -23,6 +23,7 @@ import 'catalog_view.dart';
 import 'paper_composer_view.dart';
 import 'legacy_question_view.dart';
 import 'status_views.dart';
+import 'student_tools_view.dart';
 import 'study_view.dart';
 
 /// Hosts the authenticated OQB WebView (session holder + fallback) and the
@@ -305,7 +306,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// the same question so both views agree.
   Future<void> _showOriginalPage() async {
     final session = _study.session;
-    if (session != null && !_study.isReadOnly && _reviewPaperId == 0) {
+    if (session == null) {
+      final uri = Uri.tryParse(_page.url);
+      final path = uri?.path ?? '';
+      final onOqbApp = uri?.host == 'oqb.edcity.hk' &&
+          path.isNotEmpty &&
+          path != '/';
+      if (!onOqbApp) {
+        await _browserController.openPath('/student/viewtest');
+      }
+    } else if (!_study.isReadOnly && _reviewPaperId == 0) {
       final onSameQuestion = _page.routePaperId == session.paper.id &&
           _page.routeQuestionNumber == _study.questionNumber;
       if (!onSameQuestion) {
@@ -399,6 +409,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _openStudentTools([int initialIndex = 0]) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => StudentToolsScreen(
+          repository: _repository,
+          catalog: _catalog,
+          initialIndex: initialIndex,
+        ),
+      ),
+    );
+    if (mounted) unawaited(_catalog.refreshPapers(_catalog.data.subjects.firstOrNull ?? ''));
   }
 
   Future<void> _openNetworkInspector() async {
@@ -655,6 +678,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       ),
       actions: [
+        IconButton(
+          tooltip: 'Reports, packages and tags',
+          onPressed: () => unawaited(_openStudentTools()),
+          icon: const Icon(Icons.dashboard_customize_outlined),
+        ),
         IconButton(
           tooltip: 'OQB API inspector (${_networkEvents.length})',
           onPressed: _openNetworkInspector,

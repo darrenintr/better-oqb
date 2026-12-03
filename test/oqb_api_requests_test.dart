@@ -159,4 +159,23 @@ void main() {
     });
   });
 
+  test('student tool request layouts match live captures', () {
+  final progress = OqbRequests.getMyProgress([6415603]);
+  expect(progress.command, 'getMyProgress');
+  expect(progress.fields['criteria[trial_id][0]'], '6415603');
+
+  const subscriptions = OqbRequests.getSubscriptions;
+  expect(subscriptions.command, 'getSubscriptions');
+  expect(subscriptions.fields['key_type'], 'user');
+
+  final activation = OqbRequests.activateSubscription(key: 'KEY123');
+  expect(activation.fields['key'], 'KEY123');
+  expect(activation.fields['key_type'], 'user');
+
+  final tags = OqbRequests.tagQuestions(qcodes: ['Q1'], tags: ['bookmark', 'redo']);
+  expect(tags.command, 'tagQuestions');
+  expect(tags.fields['qcode[0]'], 'Q1');
+  expect(tags.fields['tag[0]'], 'bookmark');
+  expect(tags.fields['tag[1]'], 'redo');
+});
 }

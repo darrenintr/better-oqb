@@ -371,3 +371,17 @@ and `study` shows the correct answer immediately.
 
 Student paper deletion is `POST /api/delete_paper` with `id={paperId}` and
 `opts[recall]=1&opts[delete_trials]=1`, then the paper list is reloaded.
+
+## 2026-12-03 authenticated student crawl additions
+
+Live capture on the authenticated macOS debug build confirmed:
+
+- Composer search is a two-pass sequence: first `search_questions` with `opts[count]=1` and blank `opts[limit]`, then the same criteria with `opts[rand]=1` and `opts[limit]=40` (or the requested count).
+- Composer always serializes selected `publisher_code`; `nss` is serialized as both `1` and `0` when both curricula are enabled. `difficulty_code` and `year` are omitted only when every available option is selected.
+- Redo incorrect is an intersection flow, not a direct filtered search: first `criteria[subject_code][0]=math&criteria[is_correct not][0]=1&opts[with_content]=1`, collect qcodes, then apply the normal composer filters plus `criteria[qcode][]`.
+- Submitted report rows come from `load_submitted_papers`; the report screen loads `load_paper` with `opts[with_content]=1`, `opts[with_trials]=1`, `opts[with_trial_questions]=1`, `opts[with_stat]=1`.
+- Student progress selection uses `load_submitted_papers` with `criteria[acayear]`; generation uses `get_my_progress` with repeated `criteria[trial_id][i]`.
+- Package activation uses `get_subscriptions` with `key_type=user` and `activate_subscription` with `key`, `key_type`; school-level keys may add `sch_level_id`.
+- Question tags use `tag_questions` with repeated `qcode[i]` and the complete replacement repeated `tag[i]` list; `get_question_tags` returns the current tag rows.
+- Paper deletion uses `delete_paper` with `id`, `opts[recall]=1`, `opts[delete_trials]=1`.
+- Preset start copies with `load_paper` → `save_paper(id=0)` → `start_trial` → `load_paper` on the copied id.

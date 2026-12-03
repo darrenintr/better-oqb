@@ -29,7 +29,7 @@ class PaperComposerScreen extends StatefulWidget {
 
 class _PaperComposerScreenState extends State<PaperComposerScreen> {
   final _titleController = TextEditingController();
-  final _countController = TextEditingController(text: '5');
+  final _countController = TextEditingController(text: '40');
   final _minutesController = TextEditingController(text: '9');
 
   String? _subject;
@@ -151,22 +151,24 @@ class _PaperComposerScreenState extends State<PaperComposerScreen> {
 
   Map<String, List<String>> _criteria() {
     final subject = _subject!;
+    // OQB always serializes the selected publishers, even when that means
+    // every available publisher. It also serializes nss=[1,0] when both are
+    // enabled; difficulty/year are omitted only when every option is selected.
     final criteria = <String, List<String>>{
+      'publisher_code': _publishers.toList(growable: false)..sort(),
       'subject_code': [subject],
       'topic_code': _topics.toList(growable: false)..sort(),
       'lang': [_language],
     };
-    if (_publishers.length != _publisherOptions.length) {
-      criteria['publisher_code'] = _publishers.toList(growable: false)..sort();
-    }
     if (_difficulties.length != _difficultyOptions.length) {
       criteria['difficulty_code'] = [
         for (final value in _difficulties.toList(growable: false)..sort()) '$value',
       ];
     }
-    if (_includeNss != _includeNonNss) {
-      criteria['nss'] = [_includeNss ? '1' : '0'];
-    }
+    criteria['nss'] = [
+      if (_includeNss) '1',
+      if (_includeNonNss) '0',
+    ];
     if (_excludeAttempted) {
       criteria['attempted not'] = ['1'];
     }
@@ -189,7 +191,23 @@ class _PaperComposerScreenState extends State<PaperComposerScreen> {
     try {
       final criteria = _criteria();
       if (_source == 'incorrect') {
-        criteria['is_correct not'] = ['1'];
+        // Observed OQB first loads every incorrect qcode with with_content,
+        // then applies the composer filters plus criteria[qcode][].
+        final incorrect = await widget.repository.searchQuestions(
+          {
+            'subject_code': [_subject!],
+            'is_correct not': ['1'],
+          },
+          withContent: true,
+        );
+        final qcodes = [
+          for (final question in incorrect)
+            if (question.qcode.isNotEmpty) question.qcode,
+        ].toSet().toList(growable: false);
+        if (qcodes.isEmpty) {
+          throw StateError('No incorrect questions found.');
+        }
+        criteria['qcode'] = qcodes;
       } else if (_source == 'tagged') {
         final rows = await widget.repository.getQuestionTags();
         final qcodes = [
@@ -201,6 +219,10 @@ class _PaperComposerScreenState extends State<PaperComposerScreen> {
         }
         criteria['qcode'] = qcodes;
       }
+      // OQB first performs a count-only search, then repeats the same criteria
+      // with opts[limit]. The count is validation/UI feedback; the rows are
+      // what save_paper consumes.
+      await widget.repository.countQuestions(criteria);
       final questions = await widget.repository.searchQuestions(
         criteria,
         limit: _questionCount,

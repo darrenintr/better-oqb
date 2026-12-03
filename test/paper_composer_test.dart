@@ -82,12 +82,14 @@ void main() {
     await tester.tap(find.text('Find questions'));
     await tester.pumpAndSettle();
 
-    final search = transport.commands('searchQuestions').single;
+    final search = transport.commands('searchQuestions')
+        .where((request) => request.fields['opts[rand]'] == '1')
+        .single;
     expect(search.fields['criteria[subject_code][0]'], 'econ');
     expect(search.fields['criteria[topic_code][0]'], 'econ_1');
     expect(search.fields['criteria[lang][0]'], 'zh');
     expect(search.fields['opts[rand]'], '1');
-    expect(search.fields['opts[limit]'], '5');
+    expect(search.fields['opts[limit]'], '40');
     expect(find.text('Market question 0'), findsOneWidget);
 
     await tester.tap(find.text('Create paper'));

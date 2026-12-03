@@ -95,6 +95,7 @@ abstract final class OqbRequests {
     int? limit,
     bool random = false,
     bool countOnly = false,
+    bool withContent = false,
   }) {
     final fields = <String, String>{};
     criteria.forEach((name, values) {
@@ -108,12 +109,45 @@ abstract final class OqbRequests {
     } else {
       if (random) fields['opts[rand]'] = '1';
       if (limit != null) fields['opts[limit]'] = '$limit';
+      if (withContent) fields['opts[with_content]'] = '1';
     }
     return OqbApiRequest('searchQuestions', fields);
   }
 
   static OqbApiRequest getQuestionTags() =>
       const OqbApiRequest('getQuestionTags', {});
+
+  /// Replaces the complete tag list for one question. OQB uses the same
+  /// endpoint for add and remove; removal is represented by omitting a tag.
+  static OqbApiRequest tagQuestions({
+    required List<String> qcodes,
+    required List<String> tags,
+  }) =>
+      OqbApiRequest('tagQuestions', {
+        for (var i = 0; i < qcodes.length; i++) 'qcode[$i]': qcodes[i],
+        for (var i = 0; i < tags.length; i++) 'tag[$i]': tags[i],
+      });
+
+  static const getSubscriptions = OqbApiRequest('getSubscriptions', {
+    'key_type': 'user',
+  });
+
+  static OqbApiRequest activateSubscription({
+    required String key,
+    String keyType = 'user',
+    int? schoolLevelId,
+  }) =>
+      OqbApiRequest('activateSubscription', {
+        'key': key,
+        'key_type': keyType,
+        if (schoolLevelId != null) 'sch_level_id': '$schoolLevelId',
+      });
+
+  static OqbApiRequest getMyProgress(List<int> trialIds) =>
+      OqbApiRequest('getMyProgress', {
+        for (var i = 0; i < trialIds.length; i++)
+          'criteria[trial_id][$i]': '${trialIds[i]}',
+      });
 
   /// Creates a self-study paper from selected question ids. Body follows the
   /// observed /student/create flow; `id=0` means create rather than modify.

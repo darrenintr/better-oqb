@@ -73,11 +73,28 @@ class OqbRepository {
     Map<String, List<String>> criteria, {
     int? limit,
     bool random = false,
+    bool countOnly = false,
+    bool withContent = false,
   }) async {
     final response = await transport.send(
-      OqbRequests.searchQuestions(criteria, limit: limit, random: random),
+      OqbRequests.searchQuestions(
+        criteria,
+        limit: limit,
+        random: random,
+        countOnly: countOnly,
+        withContent: withContent,
+      ),
     );
     return OqbComposerQuestion.parseList(response.result);
+  }
+
+  /// countOnly search_questions responses are the integer count rather than
+  /// rows; this matches OQB's first composer pass.
+  Future<int> countQuestions(Map<String, List<String>> criteria) async {
+    final response = await transport.send(
+      OqbRequests.searchQuestions(criteria, countOnly: true),
+    );
+    return asInt(response.result);
   }
 
   /// Loads the user's question tags as qcode/tag rows.
@@ -135,6 +152,35 @@ class OqbRepository {
       timeAllowedSeconds: preset.timeAllowed,
       questionIds: questionIds,
     );
+  }
+
+  /// Replaces the tags on one or more questions.
+  Future<void> tagQuestions({
+    required List<String> qcodes,
+    required List<String> tags,
+  }) =>
+      transport.send(OqbRequests.tagQuestions(qcodes: qcodes, tags: tags));
+
+  /// Activated question-bank packages visible to the student.
+  Future<List<Map<String, dynamic>>> getSubscriptions() async {
+    final response = await transport.send(OqbRequests.getSubscriptions);
+    return asMapList(response.result);
+  }
+
+  /// Activates a personal package key. Must only follow explicit submission.
+  Future<Map<String, dynamic>> activateSubscription(String key) async {
+    final response = await transport.send(
+      OqbRequests.activateSubscription(key: key),
+    );
+    return asMap(response.result);
+  }
+
+  /// Student progress rows for selected submitted trials.
+  Future<List<Map<String, dynamic>>> getMyProgress(List<int> trialIds) async {
+    final response = await transport.send(
+      OqbRequests.getMyProgress(trialIds),
+    );
+    return asMapList(response.result);
   }
 
   /// Recalls and deletes a self-study paper and its trials.
