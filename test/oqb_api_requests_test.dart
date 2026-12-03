@@ -159,6 +159,21 @@ void main() {
     });
   });
 
+  test('media GraphQL requests use the media endpoint shape', () {
+    const bootstrap = OqbRequests.mediaBootstrap;
+    expect(bootstrap.command, 'mediaBootstrap');
+    expect(bootstrap.expectsEnvelope, isFalse);
+
+    final request = OqbRequests.mediaGraphql(
+      query: 'query X { userInfo }',
+      variables: {'jwt': 'jwt-value'},
+    );
+    expect(request.command, 'mediaGraphql');
+    expect(request.fields['query'], 'query X { userInfo }');
+    expect(request.fields['variables'], contains('jwt-value'));
+    expect(request.expectsEnvelope, isFalse);
+  });
+
   test('student tool request layouts match live captures', () {
   final progress = OqbRequests.getMyProgress([6415603]);
   expect(progress.command, 'getMyProgress');

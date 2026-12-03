@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../controllers/catalog_controller.dart';
 import '../models/oqb_json.dart';
@@ -31,11 +32,13 @@ class _StudentToolsScreenState extends State<StudentToolsScreen> {
       ('Reports', Icons.query_stats_outlined),
       ('Packages', Icons.inventory_2_outlined),
       ('Tags', Icons.bookmark_outline),
+      ('Media', Icons.play_circle_outline),
     ];
     final views = [
       ProgressReportView(repository: widget.repository, catalog: widget.catalog),
       PackageActivationView(repository: widget.repository),
       QuestionTagsView(repository: widget.repository),
+      MediaLibraryView(repository: widget.repository),
     ];
     return Scaffold(
       appBar: AppBar(title: Text(tabs[_index].$1)),
@@ -436,6 +439,167 @@ class _QuestionTagsViewState extends State<QuestionTagsView> {
               ),
             ),
           if (!_loading && _rows.isEmpty) const Text('No tagged questions yet.'),
+        ],
+      ),
+    );
+  }
+}
+
+
+class MediaLibraryView extends StatefulWidget {
+  const MediaLibraryView({super.key, required this.repository});
+
+  final OqbRepository repository;
+
+  @override
+  State<MediaLibraryView> createState() => _MediaLibraryViewState();
+}
+
+class _MediaLibraryViewState extends State<MediaLibraryView> {
+  final _codeController = TextEditingController();
+  bool _loading = true;
+  bool _redeeming = false;
+  Object? _error;
+  String _jwt = '';
+  List<Map<String, dynamic>> _playlist = const [];
+  Map<String, dynamic> _userInfo = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  List<Map<String, dynamic>> _items(dynamic value) {
+    if (value is List) {
+      return [
+        for (final row in value)
+          if (row is Map) Map<String, dynamic>.from(row),
+      ];
+    }
+    return const [];
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final jwt = await widget.repository.mediaServerJwt();
+      if (jwt.isEmpty) throw StateError('OQB did not issue a media session token.');
+      final data = await widget.repository.mediaGraphql(
+        OqbRepository.mediaLoginQuery,
+        {'jwt': jwt},
+      );
+      if (!mounted) return;
+      setState(() {
+        _jwt = jwt;
+        _userInfo = asMap(data['userInfo']);
+        _playlist = _items(data['playlist']);
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _redeem() async {
+    final code = _codeController.text.trim();
+    if (code.isEmpty || _redeeming) return;
+    setState(() {
+      _redeeming = true;
+      _error = null;
+    });
+    try {
+      final data = await widget.repository.mediaGraphql(
+        OqbRepository.mediaRedeemMutation,
+        {'code': code, 'jwt': _jwt, 'user_cookies': ''},
+      );
+      final redeem = asMap(data['redeem']);
+      if (redeem.isEmpty) throw StateError('Invalid media activation code.');
+      _codeController.clear();
+      setState(() => _playlist = _items(redeem['playlist']));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Recording package activated')),
+        );
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      if (mounted) setState(() => _redeeming = false);
+    }
+  }
+
+  String _mediaTitle(Map<String, dynamic> item) {
+    final media = asMap(asMap(item['code'])['media']);
+    final name = asMap(media['name']);
+    return asString(name['zh']).isNotEmpty ? asString(name['zh']) : asString(name['en']);
+  }
+
+  String _mediaUrl(Map<String, dynamic> item) =>
+      asString(asMap(asMap(item['code'])['media'])['url']);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          Text('Recording library', style: theme.textTheme.headlineSmall),
+          const SizedBox(height: 8),
+          Text(
+            'Uses OQB’s authenticated media GraphQL session. Activate recording codes and open the linked recording without visiting /media/.',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _codeController,
+            decoration: const InputDecoration(labelText: 'Recording activation code'),
+            onSubmitted: (_) => _redeem(),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _redeeming || _jwt.isEmpty ? null : _redeem,
+            icon: const Icon(Icons.library_add_outlined),
+            label: const Text('Activate recording'),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text('$_error', style: TextStyle(color: theme.colorScheme.error)),
+            ),
+          const SizedBox(height: 24),
+          if (_loading) const Center(child: CircularProgressIndicator()),
+          if (!_loading && _userInfo.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text('Signed in · school ${asString(_userInfo['school_code'])}'),
+            ),
+          for (final item in _playlist)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.play_circle_outline),
+                title: Text(_mediaTitle(item)),
+                subtitle: Text(asString(asMap(item['code'])['code'])),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () {
+                  final url = Uri.tryParse(_mediaUrl(item));
+                  if (url != null) launchUrl(url, mode: LaunchMode.externalApplication);
+                },
+              ),
+            ),
+          if (!_loading && _playlist.isEmpty) const Text('No recording packages activated yet.'),
         ],
       ),
     );

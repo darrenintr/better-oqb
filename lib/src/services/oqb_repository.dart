@@ -183,6 +183,36 @@ class OqbRepository {
     return asMapList(response.result);
   }
 
+  /// Fetches the authenticated /media/ page and extracts the server JWT.
+  Future<String> mediaServerJwt() async {
+    final response = await transport.send(OqbRequests.mediaBootstrap);
+    final html = asString(asMap(response.data)['html']);
+    final match = RegExp('jwt_server_token="([^"]*)"').firstMatch(html) ??
+        RegExp('jwt_server_token:\s*"([^"]*)"').firstMatch(html);
+    return match?.group(1) ?? '';
+  }
+
+  Future<Map<String, dynamic>> mediaGraphql(
+    String query,
+    Map<String, Object?> variables,
+  ) async {
+    final response = await transport.send(
+      OqbRequests.mediaGraphql(query: query, variables: variables),
+    );
+    return asMap(asMap(response.data)['data']);
+  }
+
+  static const mediaLoginQuery = 'query (\$jwt: String!) {'
+      ' userInfo(jwt: \$jwt) { user_id roles school_code expire_at is_admin },'
+      ' playlist(jwt: \$jwt) { code { code, media { id, name { en, zh }, url } } }'
+      ' }';
+
+  static const mediaRedeemMutation = 'mutation (\$code: String!, \$jwt: String, \$user_cookies: String) {'
+      ' redeem(code: \$code, jwt: \$jwt, user_cookies: \$user_cookies) {'
+      ' log_id code { code, media { id, name { en, zh }, description { en, zh }, url } }'
+      ' playlist { code { code, media { id, name { en, zh }, url } } }'
+      ' } }';
+
   /// Recalls and deletes a self-study paper and its trials.
   Future<void> deletePaper(int paperId) =>
       transport.send(OqbRequests.deletePaper(paperId));

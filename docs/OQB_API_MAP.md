@@ -385,3 +385,4 @@ Live capture on the authenticated macOS debug build confirmed:
 - Question tags use `tag_questions` with repeated `qcode[i]` and the complete replacement repeated `tag[i]` list; `get_question_tags` returns the current tag rows.
 - Paper deletion uses `delete_paper` with `id`, `opts[recall]=1`, `opts[delete_trials]=1`.
 - Preset start copies with `load_paper` → `save_paper(id=0)` → `start_trial` → `load_paper` on the copied id.
+- Recording media uses `/media-api.php` GraphQL JSON: `/media/` supplies `jwt_server_token`; `login(jwt)` returns `userInfo` and `playlist`; `redeem(code,jwt,user_cookies)` returns `log_id`, media and playlist; playback time uses `updateTimeSpent(log_id,time)`.

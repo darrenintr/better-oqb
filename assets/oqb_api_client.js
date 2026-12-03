@@ -35,6 +35,8 @@
     getSubscriptions: { path: '/api/get_subscriptions' },
     activateSubscription: { path: '/api/activate_subscription' },
     getMyProgress: { path: '/api/get_my_progress' },
+    mediaBootstrap: { path: '/media/', method: 'GET', auth: false, rawHtml: true },
+    mediaGraphql: { path: '/media-api.php', auth: false, json: true },
     savePaper: { path: '/api/save_paper' },
     deletePaper: { path: '/api/delete_paper' },
     loadPaper: { path: '/api/load_paper' },
@@ -216,6 +218,16 @@
     try {
       if (spec.method === 'GET') {
         response = await nativeFetch(spec.path, { credentials: 'same-origin' });
+      } else if (spec.json) {
+        response = await nativeFetch(spec.path, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query: String((fields && fields.query) || ''),
+            variables: JSON.parse(String((fields && fields.variables) || '{}')),
+          }),
+        });
       } else {
         if (!session.token) discoverStoredToken();
         if (spec.auth !== false && !session.token) {
@@ -264,10 +276,14 @@
     }
 
     let payload;
-    try {
-      payload = JSON.parse(text);
-    } catch (_) {
-      return fail(id, 'not_json', 'OQB returned a non-JSON response', { httpStatus });
+    if (spec.rawHtml) {
+      payload = { html: text };
+    } else {
+      try {
+        payload = JSON.parse(text);
+      } catch (_) {
+        return fail(id, 'not_json', 'OQB returned a non-JSON response', { httpStatus });
+      }
     }
 
     if (spec.capturesSesskey) rememberSesskey(payload);

@@ -149,6 +149,23 @@ abstract final class OqbRequests {
           'criteria[trial_id][$i]': '${trialIds[i]}',
       });
 
+  static const mediaBootstrap = OqbApiRequest(
+    'mediaBootstrap',
+    <String, String>{},
+    expectsEnvelope: false,
+  );
+
+  static OqbApiRequest mediaGraphql({
+    required String query,
+    required Map<String, Object?> variables,
+  }) =>
+      OqbApiRequest(
+        'mediaGraphql',
+        {'query': query, 'variables': jsonEncode(variables)},
+        timeout: const Duration(seconds: 60),
+        expectsEnvelope: false,
+      );
+
   /// Creates a self-study paper from selected question ids. Body follows the
   /// observed /student/create flow; `id=0` means create rather than modify.
   static OqbApiRequest savePaper({
